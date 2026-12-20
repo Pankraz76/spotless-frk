@@ -2099,6 +2099,51 @@ See [here](../INTELLIJ_IDEA_SCREENSHOTS.md) for an explanation on how to extract
 </forbidRegex>
 ```
 
+### Custom steps
+
+To run your own JVM formatter in-process, implement [`FormatterStepFactory`](https://github.com/diffplug/spotless/blob/main/plugin-maven/src/main/java/com/diffplug/spotless/maven/FormatterStepFactory.java), add its jar to the plugin's dependencies, and name the class in the `implementation` attribute of `<customStep>`. It works in every format, and can be used more than once.
+
+```xml
+<plugin>
+  <groupId>com.diffplug.spotless</groupId>
+  <artifactId>spotless-maven-plugin</artifactId>
+  <version>${spotless.version}</version>
+  <dependencies>
+    <dependency>
+      <groupId>com.example</groupId>
+      <artifactId>my-dsl-step</artifactId>
+      <version>1.0.0</version>
+    </dependency>
+  </dependencies>
+  <configuration>
+    <formats>
+      <format>
+        <includes>
+          <include>src/**/*.mydsl</include>
+        </includes>
+        <customStep implementation="com.example.MyDslStep"> <!-- required, your FormatterStepFactory -->
+          <indentSize>2</indentSize> <!-- set on the field `indentSize` of MyDslStep -->
+        </customStep>
+      </format>
+    </formats>
+  </configuration>
+</plugin>
+```
+
+```java
+public class MyDslStep implements FormatterStepFactory {
+  private int indentSize;
+
+  @Override
+  public FormatterStep newFormatterStep(FormatterStepConfig config) {
+    // the state (here `indentSize`) must be Serializable, up-to-date checking relies on it
+    return FormatterStep.create("myDsl", indentSize, indent -> unix -> MyDslFormatter.format(unix, indent));
+  }
+}
+```
+
+[Up-to-date checking](#incremental-up-to-date-checking-and-formatting) notices a new version of your jar, but not a rebuilt `-SNAPSHOT`. Delete the index file (`mvn clean`) in that case.
+
 <a name="license-header-options"></a>
 
 ## License header

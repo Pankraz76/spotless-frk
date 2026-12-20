@@ -1,5 +1,5 @@
 /*
- * Copyright 2021-2025 DiffPlug
+ * Copyright 2021-2026 DiffPlug
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +20,7 @@ import java.io.UncheckedIOException;
 import java.util.Base64;
 import java.util.Objects;
 
+import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginManagement;
 import org.apache.maven.project.MavenProject;
@@ -30,6 +31,7 @@ import com.diffplug.spotless.Formatter;
  * Represents a particular Spotless Maven plugin setup using a Base64-encoded serialized form of:
  * <ol>
  *    <li>Plugin version as configured in the POM</li>
+ *    <li>Plugin dependencies as configured in the POM, because they can contain custom steps</li>
  *    <li>Formatter instances created according to the POM configuration</li>
  * </ol>
  */
@@ -105,6 +107,9 @@ final class PluginFingerprint {
 	private static byte[] digest(Plugin plugin, Iterable<Formatter> formatters) {
 		try (ObjectDigestOutputStream out = ObjectDigestOutputStream.create()) {
 			out.writeObject(plugin.getVersion());
+			for (Dependency dependency : plugin.getDependencies()) {
+				out.writeObject(dependency.getManagementKey() + ":" + dependency.getVersion());
+			}
 			for (Formatter formatter : formatters) {
 				out.writeObject(formatter);
 			}

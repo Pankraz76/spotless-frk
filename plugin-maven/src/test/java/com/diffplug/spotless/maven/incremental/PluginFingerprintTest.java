@@ -1,5 +1,5 @@
 /*
- * Copyright 2021-2024 DiffPlug
+ * Copyright 2021-2026 DiffPlug
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -62,6 +62,17 @@ class PluginFingerprintTest extends MavenIntegrationHarness {
 	void differentFingerprintForDifferentPluginVersions() throws Exception {
 		MavenProject project1 = mavenProject(VERSION_1);
 		MavenProject project2 = mavenProject(VERSION_2);
+
+		PluginFingerprint fingerprint1 = PluginFingerprint.from(project1, FORMATTERS);
+		PluginFingerprint fingerprint2 = PluginFingerprint.from(project2, FORMATTERS);
+
+		assertThat(fingerprint1).isNotEqualTo(fingerprint2);
+	}
+
+	@Test
+	void differentFingerprintForDifferentPluginDependencyVersions() throws Exception {
+		MavenProject project1 = mavenProjectWithPluginDependency(VERSION_1);
+		MavenProject project2 = mavenProjectWithPluginDependency(VERSION_2);
 
 		PluginFingerprint fingerprint1 = PluginFingerprint.from(project1, FORMATTERS);
 		PluginFingerprint fingerprint2 = PluginFingerprint.from(project2, FORMATTERS);
@@ -150,6 +161,19 @@ class PluginFingerprintTest extends MavenIntegrationHarness {
 
 	private MavenProject mavenProject(String spotlessVersion) throws Exception {
 		String xml = createPomXmlContent(spotlessVersion, new String[0], new String[0]);
+		return new MavenProject(readPom(xml));
+	}
+
+	private MavenProject mavenProjectWithPluginDependency(String dependencyVersion) throws Exception {
+		String[] dependencies = {
+				"<dependencies>",
+				"  <dependency>",
+				"    <groupId>com.example</groupId>",
+				"    <artifactId>my-step</artifactId>",
+				"    <version>" + dependencyVersion + "</version>",
+				"  </dependency>",
+				"</dependencies>"};
+		String xml = createPomXmlContent(VERSION_1, new String[0], new String[0], dependencies, new String[0]);
 		return new MavenProject(readPom(xml));
 	}
 
