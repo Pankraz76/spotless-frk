@@ -157,6 +157,11 @@ public abstract class FormatterFactory {
 		addStepFactory(idea);
 	}
 
+	/** Maven creates the class named by {@code <customStep implementation="...">} and injects its fields. */
+	public final void addCustomStep(FormatterStepFactory customStep) {
+		addStepFactory(customStep);
+	}
+
 	public final void addToggleOffOn(ToggleOffOn toggle) {
 		this.toggle = toggle;
 	}
